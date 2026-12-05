@@ -5,9 +5,9 @@
       "title": "CCNA 3 – Enterprise Networking, Security, and Automation",
       "short": "CCNA 3",
       "subject": "siete",
-      "kind": "Poznámky",
+      "kind": "Notes",
       "tag": "Cisco NetAcad ENSA v7",
-      "desc": "Poznámky ku všetkým 14 modulom tretej časti CCNA. Moduly pribúdajú postupne, hotové sa dajú otvoriť.",
+      "desc": "Study notes for all 14 modules of CCNA 3. Modules are added one by one; finished ones can be opened.",
       "groups": [
         {
           "title": "OSPF",
@@ -15,105 +15,105 @@
             {
               "n": 1,
               "title": "Single-Area OSPFv2 Concepts",
-              "desc": "Ako funguje OSPF: pakety, stavy susedov, DR a BDR, router ID",
+              "desc": "How OSPF works: packet types, neighbor states, DR and BDR, router ID",
               "lesson": "ccna3-modul-1"
             },
             {
               "n": 2,
               "title": "Single-Area OSPFv2 Configuration",
-              "desc": "Konfigurácia OSPF, cena cesty, predvolená trasa, overovanie",
+              "desc": "OSPF configuration, path cost, default route, verification",
               "lesson": "ccna3-modul-2"
             }
           ]
         },
         {
-          "title": "Bezpečnosť",
+          "title": "Security",
           "modules": [
             {
               "n": 3,
               "title": "Network Security Concepts",
-              "desc": "Hrozby, útoky, zraniteľnosti a kryptografia",
+              "desc": "Threats, attacks, vulnerabilities and cryptography",
               "lesson": "ccna3-modul-3"
             },
             {
               "n": 4,
               "title": "ACL Concepts",
-              "desc": "Čo je ACL, wildcard masky, typy a umiestnenie",
+              "desc": "What an ACL is, wildcard masks, types and placement",
               "lesson": "ccna3-modul-4"
             },
             {
               "n": 5,
               "title": "ACLs for IPv4 Configuration",
-              "desc": "Štandardné a rozšírené ACL, číslované a pomenované",
+              "desc": "Standard and extended ACLs, numbered and named",
               "lesson": "ccna3-modul-5"
             }
           ]
         },
         {
-          "title": "NAT a WAN",
+          "title": "NAT and WAN",
           "modules": [
             {
               "n": 6,
               "title": "NAT for IPv4",
-              "desc": "Súkromné a verejné adresy, statické a dynamické NAT, PAT",
+              "desc": "Private and public addresses, static and dynamic NAT, PAT",
               "lesson": "ccna3-modul-6"
             },
             {
               "n": 7,
               "title": "WAN Concepts",
-              "desc": "Topológie WAN, spojenia a technológie pripojenia",
+              "desc": "WAN topologies, links and connection technologies",
               "lesson": "ccna3-modul-7"
             },
             {
               "n": 8,
               "title": "VPN and IPsec Concepts",
-              "desc": "VPN, IPsec a typy tunelov",
+              "desc": "VPNs, IPsec and tunnel types",
               "lesson": "ccna3-modul-8"
             }
           ]
         },
         {
-          "title": "Optimalizácia a riešenie problémov",
+          "title": "Optimization and troubleshooting",
           "modules": [
             {
               "n": 9,
               "title": "QoS Concepts",
-              "desc": "Hlas a video v sieti, kvalita služieb, fronty",
+              "desc": "Voice and video on the network, quality of service, queuing",
               "lesson": "ccna3-modul-9"
             },
             {
               "n": 10,
               "title": "Network Management",
-              "desc": "CDP, LLDP, NTP, SNMP, syslog, správa konfigurácií a IOS",
+              "desc": "CDP, LLDP, NTP, SNMP, syslog, configuration and IOS management",
               "lesson": "ccna3-modul-10"
             },
             {
               "n": 11,
               "title": "Network Design",
-              "desc": "Hierarchický návrh, škálovateľnosť, redundancia",
+              "desc": "Hierarchical design, scalability, redundancy",
               "lesson": "ccna3-modul-11"
             },
             {
               "n": 12,
               "title": "Network Troubleshooting",
-              "desc": "Dokumentácia, metódy, nástroje a príznaky problémov na vrstvách",
+              "desc": "Documentation, methods, tools and symptoms of problems per layer",
               "lesson": "ccna3-modul-12"
             }
           ]
         },
         {
-          "title": "Nové technológie",
+          "title": "New technologies",
           "modules": [
             {
               "n": 13,
               "title": "Network Virtualization",
-              "desc": "Virtualizácia, cloud a SDN",
+              "desc": "Virtualization, cloud and SDN",
               "lesson": "ccna3-modul-13"
             },
             {
               "n": 14,
               "title": "Network Automation",
-              "desc": "API, REST, JSON a nástroje na automatizáciu",
+              "desc": "APIs, REST, JSON and automation tools",
               "lesson": "ccna3-modul-14"
             }
           ]

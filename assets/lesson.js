@@ -1,4 +1,4 @@
-import { decryptBytes } from './crypto.js';
+import { decryptBytes } from './crypto.js?v=3';
 // Vykreslí lekciu po obrazovkách: každý nadpis h2 je jedna obrazovka.
 // V obsahu fungujú aj špeciálne bloky: .quiz (test) a .video-block (YouTube s kapitolami).
 
