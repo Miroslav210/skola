@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Admin · Príprava na písomky</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/skola.css">
+</head>
+<body>
+<div class="bar"><div class="in">
+  <a href="index.html">← Príprava na písomky</a>
+  <div class="who" id="who"></div>
+</div></div>
+<div id="app"></div>
+
+<script type="module">
+import { getJson, getSession, logout, mountLogin } from './assets/app.js';
+import { encryptText, decryptText, makeUserEntry, userId } from './assets/crypto.js';
+
+const app = document.getElementById('app');
+const who = document.getElementById('who');
+
+const $ = (sel, root = document) => root.querySelector(sel);
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const k of kids) e.append(k);
+  return e;
+}
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const slug = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+
+let S, lessons, users, roster = [];
+const outputs = new Map(); // cesta -> objekt
+
+function boot() {
+  const s = getSession();
+  if (s && s.role === 'admin') return init(s);
+  if (s) { app.innerHTML = '<div class="wrap"><div class="empty">Tento účet nemá admin prístup.</div></div>'; who.replaceChildren(logoutBtn()); return; }
+  mountLogin(app, (x) => (x.role === 'admin' ? init(x) : boot()), { title: 'Admin', hint: 'Prihlás sa účtom s rolou admin.' });
+}
+const logoutBtn = () => el('button', { type: 'button', text: 'Odhlásiť', onclick: () => { logout(); location.reload(); } });
+
+async function init(s) {
+  S = s;
+  who.replaceChildren(el('span', { text: s.name }), logoutBtn());
+  [lessons, users] = await Promise.all([getJson('data/lessons.json'), getJson('data/users.json')]);
+  try { roster = JSON.parse(await decryptText(S.key, 'roster', users.roster)); } catch { roster = []; }
+  render();
+}
+
+function render() {
+  app.replaceChildren();
+  const root = el('div', { class: 'admin' });
+  root.append(el('h1', { text: 'Admin' }),
+    el('p', { class: 'note', text: 'Zmeny sa robia v tejto stránke a nič sa samo neuloží. Na konci si stiahni pripravené súbory a nahraj ich do repozitára na GitHube.' }));
+  root.append(lessonsSection(), usersSection(), filesSection());
+  app.append(root);
+}
+
+// ---------- súbory na nahratie ----------
+function filesSection() {
+  const box = el('div', { id: 'files' });
+  box.append(el('h2', { text: 'Súbory na nahratie' }));
+  if (!outputs.size) { box.append(el('p', { class: 'note', text: 'Zatiaľ žiadne zmeny.' })); return box; }
+  box.append(el('p', { class: 'note', text: 'Stiahni a nahraj do repozitára (Add file → Upload files) presne do uvedeného priečinka. Existujúci súbor sa prepíše.' }));
+  const f = el('div', { class: 'files' });
+  for (const [path, obj] of outputs) {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' }));
+    f.append(el('a', { href: url, download: path.split('/').pop(), text: '↓ ' + path }));
+  }
+  box.append(f);
+  return box;
+}
+function refreshFiles() { const old = $('#files'); const n = filesSection(); old.replaceWith(n); }
+
+// ---------- lekcie ----------
+function lessonsSection() {
+  const sec = el('section', { id: 'lessons' });
+  sec.append(el('h2', { text: 'Lekcie' }));
+  const tb = el('table');
+  tb.append(el('tr', {}, el('th', { text: 'Názov' }), el('th', { text: 'Predmet' }), el('th', { text: 'Dátum' }), el('th')));
+  for (const l of lessons.lessons) {
+    const ac = el('td', { style: 'text-align:right;white-space:nowrap' },
+      el('button', { class: 'btn ghost', type: 'button', style: 'padding:7px 12px;min-height:0;font-size:14px', text: 'Upraviť', onclick: () => editLesson(l.id) }), ' ',
+      el('button', { class: 'btn ghost', type: 'button', style: 'padding:7px 12px;min-height:0;font-size:14px', text: 'Odstrániť', onclick: () => removeLesson(l.id) }));
+    tb.append(el('tr', {}, el('td', { text: l.title }), el('td', { text: lessons.subjects[l.subject]?.name || l.subject }), el('td', { class: 'mono', text: l.date || '-' }), ac));
+  }
+  sec.append(tb, el('div', { class: 'row-actions' }, el('button', { class: 'btn', type: 'button', text: '+ Nová lekcia', onclick: () => editLesson(null) })), el('div', { id: 'editor' }));
+  return sec;
+}
+
+function removeLesson(id) {
+  if (!confirm('Odstrániť lekciu zo zoznamu? Súbor data/lessons/' + id + '.json potom zmaž aj na GitHube.')) return;
+  lessons.lessons = lessons.lessons.filter((l) => l.id !== id);
+  outputs.set('data/lessons.json', lessons);
+  render();
+}
+
+async function editLesson(id) {
+  const meta = id ? lessons.lessons.find((l) => l.id === id) : { id: '', title: '', subject: Object.keys(lessons.subjects)[0], date: new Date().toISOString().slice(0, 10), kind: 'Príprava na písomku', tag: '', desc: '' };
+  let html = '';
+  if (id) {
+    try { html = await decryptText(S.key, 'lesson:' + id, await getJson('data/lessons/' + id + '.json')); } catch { alert('Lekciu sa nepodarilo načítať.'); return; }
+  }
+  const ed = $('#editor');
+  const subjOpts = Object.entries(lessons.subjects).map(([k, v]) => `<option value="${esc(k)}">${esc(v.name)}</option>`).join('') + '<option value="__new">+ nový predmet…</option>';
+  ed.innerHTML = `<div class="card" style="margin-top:22px">
+    <div class="grid">
+      <div><label for="f-title">Názov</label><input id="f-title" type="text"></div>
+      <div><label for="f-id">Označenie (v odkaze)</label><input id="f-id" type="text" spellcheck="false"></div>
+      <div><label for="f-subj">Predmet</label><select id="f-subj">${subjOpts}</select></div>
+      <div><label for="f-date">Dátum písomky (voliteľné)</label><input id="f-date" type="date"></div>
+      <div><label for="f-kind">Druh</label><input id="f-kind" type="text"></div>
+      <div><label for="f-tag">Téma / autor</label><input id="f-tag" type="text"></div>
+    </div>
+    <div id="newsubj" hidden class="grid">
+      <div><label for="n-name">Názov predmetu</label><input id="n-name" type="text"></div>
+      <div><label for="n-color">Farba (#rrggbb)</label><input id="n-color" type="text" value="#e8b04a"></div>
+    </div>
+    <label for="f-desc">Krátky popis (vidno v zozname bez prihlásenia)</label><input id="f-desc" type="text">
+    <label for="f-body">Obsah (HTML; nadpisy h2 sa stanú obsahom vľavo)</label><textarea id="f-body" spellcheck="false"></textarea>
+    <div class="row-actions"><button class="btn" id="f-save" type="button">Zašifrovať a pripraviť súbory</button><button class="btn ghost" id="f-cancel" type="button">Zrušiť</button></div>
+    <div class="err" id="f-err" role="alert"></div></div>`;
+  $('#f-title').value = meta.title; $('#f-id').value = meta.id; $('#f-subj').value = meta.subject; $('#f-date').value = meta.date || '';
+  $('#f-kind').value = meta.kind || ''; $('#f-tag').value = meta.tag || ''; $('#f-desc').value = meta.desc || ''; $('#f-body').value = html;
+  if (id) $('#f-id').disabled = true;
+  $('#f-title').addEventListener('input', () => { if (!id) $('#f-id').value = slug($('#f-title').value); });
+  $('#f-subj').addEventListener('change', () => { $('#newsubj').hidden = $('#f-subj').value !== '__new'; });
+  $('#f-cancel').addEventListener('click', () => { ed.replaceChildren(); });
+  $('#f-save').addEventListener('click', async () => {
+    const err = $('#f-err'); err.textContent = '';
+    const nid = $('#f-id').value.trim();
+    const title = $('#f-title').value.trim();
+    if (!title || !/^[a-z0-9][a-z0-9-]{0,59}$/.test(nid)) { err.textContent = 'Vyplň názov a označenie (malé písmená, čísla, pomlčky).'; return; }
+    if (!id && lessons.lessons.some((l) => l.id === nid)) { err.textContent = 'Lekcia s týmto označením už existuje.'; return; }
+    let subject = $('#f-subj').value;
+    if (subject === '__new') {
+      const name = $('#n-name').value.trim(); const color = $('#n-color').value.trim();
+      if (!name || !/^#[0-9a-fA-F]{6}$/.test(color)) { err.textContent = 'Nový predmet: zadaj názov a farbu vo formáte #rrggbb.'; return; }
+      subject = slug(name); lessons.subjects[subject] = { name, color };
+    }
+    const entry = { id: nid, title, subject, date: $('#f-date').value || null, kind: $('#f-kind').value.trim(), tag: $('#f-tag').value.trim(), desc: $('#f-desc').value.trim() };
+    const i = lessons.lessons.findIndex((l) => l.id === nid);
+    if (i >= 0) lessons.lessons[i] = entry; else lessons.lessons.push(entry);
+    outputs.set('data/lessons/' + nid + '.json', await encryptText(S.key, 'lesson:' + nid, $('#f-body').value));
+    outputs.set('data/lessons.json', lessons);
+    render();
+    location.hash = '#files';
+  });
+  ed.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ---------- používatelia ----------
+function usersSection() {
+  const sec = el('section', { id: 'users' });
+  sec.append(el('h2', { text: 'Používatelia' }));
+  const tb = el('table');
+  tb.append(el('tr', {}, el('th', { text: 'Meno' }), el('th', { text: 'Rola' }), el('th')));
+  for (const u of roster) {
+    const rm = u.id === S.id ? el('td') : el('td', { style: 'text-align:right' }, el('button', { class: 'btn ghost', type: 'button', style: 'padding:7px 12px;min-height:0;font-size:14px', text: 'Odstrániť', onclick: () => removeUser(u.id, u.name) }));
+    tb.append(el('tr', {}, el('td', { text: u.name }), el('td', { class: 'mono', text: u.role }), rm));
+  }
+  sec.append(tb);
+  const form = el('form', { class: 'card', style: 'margin-top:22px', autocomplete: 'off' });
+  form.innerHTML = `<div class="grid">
+    <div><label for="u-name">Meno</label><input id="u-name" type="text" autocomplete="off" autocapitalize="none" required></div>
+    <div><label for="u-pass">Heslo (aspoň 10 znakov)</label><input id="u-pass" type="password" autocomplete="new-password" required></div>
+    <div><label for="u-role">Rola</label><select id="u-role"><option value="user">user (len číta)</option><option value="admin">admin</option></select></div>
+  </div><div class="row-actions"><button class="btn" type="submit">Pridať používateľa</button></div><div class="err" role="alert"></div>`;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('.err', form); err.textContent = '';
+    const name = $('#u-name', form).value.trim(); const pass = $('#u-pass', form).value; const role = $('#u-role', form).value;
+    if (!name) return;
+    if (pass.length < 10) { err.textContent = 'Heslo musí mať aspoň 10 znakov. Obsah je v repozitári zašifrovaný len heslom, takže dlhšie je lepšie.'; return; }
+    const { id, entry } = await makeUserEntry(name, pass, S.key, role, users.iter);
+    if (users.users[id] && !confirm('Používateľ už existuje. Prepísať jeho heslo a rolu?')) return;
+    users.users[id] = entry;
+    roster = roster.filter((r) => r.id !== id).concat({ id, name, role });
+    await saveUsers();
+  });
+  sec.append(form);
+  return sec;
+}
+async function saveUsers() {
+  users.roster = await encryptText(S.key, 'roster', JSON.stringify(roster));
+  outputs.set('data/users.json', users);
+  render();
+}
+async function removeUser(id, name) {
+  if (!confirm(`Odstrániť používateľa ${name}? Ak ešte pozná kľúč zo starších verzií repozitára, bezpečné je potom zmeniť aj kľúč (opýtaj sa Claude).`)) return;
+  delete users.users[id];
+  roster = roster.filter((r) => r.id !== id);
+  await saveUsers();
+}
+
+boot();
+</script>
+</body>
+</html>

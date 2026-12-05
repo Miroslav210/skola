@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "iter": 600000,
+  "users": {
+    "7b36a44392c269b4d01c6890a48d687c49199c5e3110239d83e82f5782fa1e69": {
+      "salt": "CNdQDuQfTw0g+SG4/B/zgg==",
+      "iv": "YnDsLYjK7eA8cX0b",
+      "ct": "zqSPs22WQgP05vGVygAnkB+1nVh3yC4K3qx1h1SIWXGfAs29MksIfjb/N39E0n3Pc2rZloyUyaW3nat6i3cIqzEHD+qQrWOV87yLugb15AvFM8yRAbOAAHQy8CdXo2eNNSA="
+    }
+  },
+  "roster": {
+    "v": 1,
+    "iv": "avNihZBJfVmIzoI2",
+    "ct": "7cy4s9pjsQ87aidAhiZ0bZvJOP6+b+IoLKrXW2u36M9GAFFYh+lh6Br9sIY+QElwfvJo2I1i/1kdUP5r3YZy6h1QGFd41rDBt7UWGw87qsWKPf56qXnVWXZyPtV42cQvpCcG5rrLdY7tQ/USUfR/Mt15u/rXrieu/g=="
+  }
+}

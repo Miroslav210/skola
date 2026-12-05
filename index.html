@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0b0d">
+<title>Príprava na písomky</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/skola.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <h1>Príprava na písomky</h1>
+    <div class="date" id="date"></div>
+  </header>
+
+  <label class="search" for="q" style="text-transform:none;letter-spacing:0;margin:0;font-family:inherit;color:inherit">
+    <input id="q" type="search" placeholder="Hľadať písomku, autora, dielo…" autocomplete="off" aria-label="Hľadať">
+    <span class="kbd" aria-hidden="true">/</span>
+  </label>
+
+  <div class="chips" id="chips" role="group" aria-label="Predmety"></div>
+  <div class="list" id="list"></div>
+</main>
+
+<script type="module">
+import { getJson } from './assets/app.js';
+
+const DAYS = ['nedeľa','pondelok','utorok','streda','štvrtok','piatok','sobota'];
+const now = new Date();
+document.getElementById('date').textContent = `${DAYS[now.getDay()]} ${now.getDate()}. ${now.getMonth() + 1}.`;
+
+const list = document.getElementById('list');
+const chips = document.getElementById('chips');
+const q = document.getElementById('q');
+let data = { subjects: {}, lessons: [] };
+let active = 'all';
+
+const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const plural = (n, one, few, many) => (n === 1 ? one : n >= 2 && n <= 4 ? few : many);
+
+function ago(iso) {
+  if (!iso) return 'bez termínu';
+  const t = new Date(iso + 'T00:00:00');
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const d = Math.round((today - t) / 86400000);
+  if (d <= 0) return 'dnes';
+  if (d === 1) return 'včera';
+  if (d < 14) return `pred ${d} dňami`;
+  if (d < 60) return `pred ${Math.floor(d / 7)} týždňami`;
+  const m = Math.floor(d / 30);
+  return m === 1 ? 'pred mesiacom' : `pred ${m} mesiacmi`;
+}
+const shortDate = (iso) => { if (!iso) return '-'; const [, m, d] = iso.split('-'); return `${+d}. ${+m}.`; };
+
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v);
+  }
+  for (const k of kids) e.append(k);
+  return e;
+}
+
+function renderChips() {
+  chips.replaceChildren();
+  const counts = {};
+  for (const l of data.lessons) counts[l.subject] = (counts[l.subject] || 0) + 1;
+  const mk = (key, label, n, color) => {
+    const b = el('button', { class: 'chip' + (active === key ? ' on' : ''), type: 'button', 'aria-pressed': String(active === key) });
+    if (color) b.append(el('span', { class: 'sq', style: `background:${color}` }));
+    b.append(label + ' ', el('span', { class: 'n', text: String(n) }));
+    b.addEventListener('click', () => { active = key; renderChips(); renderList(); });
+    return b;
+  };
+  chips.append(mk('all', 'Všetko', data.lessons.length));
+  for (const [key, s] of Object.entries(data.subjects)) if (counts[key]) chips.append(mk(key, s.name, counts[key], s.color));
+  chips.append(el('span', { class: 'count', id: 'count' }));
+}
+
+function renderList() {
+  const term = norm(q.value.trim());
+  const items = data.lessons
+    .filter((l) => active === 'all' || l.subject === active)
+    .filter((l) => !term || norm([l.title, l.desc, l.kind, l.tag, data.subjects[l.subject]?.name].join(' ')).includes(term))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  list.replaceChildren();
+  const n = items.length;
+  const c = document.getElementById('count');
+  if (c) c.textContent = `${n} ${plural(n, 'materiál', 'materiály', 'materiálov')}`;
+  if (!n) { list.append(el('div', { class: 'empty', text: 'Nič sa nenašlo.' })); return; }
+  for (const l of items) {
+    const s = data.subjects[l.subject] || { name: l.subject, color: '#888' };
+    const meta = el('div', { class: 'meta' },
+      el('b', { style: `color:${s.color}` }, el('i', { style: `background:${s.color}` }), s.name),
+      el('span', { text: [l.kind, l.tag].filter(Boolean).join(' · ') }));
+    const a = el('a', { class: 'row', href: 'lekcia.html?id=' + encodeURIComponent(l.id) },
+      el('div', {}, el('div', { class: 'd', text: shortDate(l.date) }), el('div', { class: 'ago', text: ago(l.date) })),
+      el('div', {}, el('h2', { text: l.title }), meta, el('p', { text: l.desc || '' })),
+      el('div', { class: 'go', 'aria-hidden': 'true', text: '→' }));
+    list.append(a);
+  }
+}
+
+q.addEventListener('input', renderList);
+addEventListener('keydown', (e) => {
+  if (e.key === '/' && document.activeElement !== q && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); }
+  if (e.key === 'Escape' && document.activeElement === q) { q.value = ''; q.blur(); renderList(); }
+});
+
+try {
+  data = await getJson('data/lessons.json');
+} catch {
+  list.append(el('div', { class: 'empty', text: 'Zoznam sa nepodarilo načítať.' }));
+}
+renderChips();
+renderList();
+</script>
+</body>
+</html>

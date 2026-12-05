@@ -1,0 +1,40 @@
+{
+  "subjects": {
+    "slovencina": {
+      "name": "Slovenčina",
+      "color": "#e9775f"
+    },
+    "matematika": {
+      "name": "Matematika",
+      "color": "#5b82e8"
+    },
+    "siete": {
+      "name": "Siete",
+      "color": "#4aa8e8"
+    },
+    "ekonomika": {
+      "name": "Ekonomika",
+      "color": "#e8b04a"
+    }
+  },
+  "lessons": [
+    {
+      "id": "svetova-literatura-po-1945",
+      "title": "Svetová literatúra po roku 1945",
+      "subject": "slovencina",
+      "date": "2026-12-02",
+      "kind": "Príprava na písomku",
+      "tag": "literatúra",
+      "desc": "Kontext, Západ a Východ, 11 smerov s autormi a dielami, Salinger, literárne pojmy, nácvik „aký smer?“ a ťahák."
+    },
+    {
+      "id": "subnetting",
+      "title": "Subnetting krok za krokom",
+      "subject": "siete",
+      "date": null,
+      "kind": "Poznámky",
+      "tag": "subnetting",
+      "desc": "Maska a prefix, postup v piatich krokoch, príklady, VLSM a otázky na precvičenie."
+    }
+  ]
+}
