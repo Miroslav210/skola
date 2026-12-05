@@ -31,6 +31,7 @@ for (const f of readdirSync(ROOT + 'src').filter((x) => x.endsWith('.html'))) {
   if (meta.newSubject) { data.subjects[meta.subject] = meta.newSubject; delete meta.newSubject; }
   if (!data.subjects[meta.subject]) die(`${f}: neznámy predmet „${meta.subject}“ (použi newSubject)`);
   const entry = { id: meta.id, title: meta.title, subject: meta.subject, date: meta.date ?? null, kind: meta.kind || '', tag: meta.tag || '', desc: meta.desc || '' };
+  for (const k of ['course', 'module', 'features']) if (meta[k] != null) entry[k] = meta[k];
 
   const path = `data/lessons/${meta.id}.json`;
   let same = false;

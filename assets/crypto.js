@@ -83,3 +83,18 @@ export async function decryptText(keyB64, aad, obj) {
   const key = await importContentKey(keyB64);
   return dec.decode(await aesDecrypt(key, obj, aad));
 }
+
+// ---- binárne súbory (video): výsledok = 12 B iv + šifrovaný text ----
+export async function encryptBytes(keyB64, aad, bytes) {
+  const key = await importContentKey(keyB64);
+  const iv = rand(12);
+  const ct = new Uint8Array(await C.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(aad) }, key, bytes));
+  const out = new Uint8Array(12 + ct.length);
+  out.set(iv, 0); out.set(ct, 12);
+  return out;
+}
+export async function decryptBytes(keyB64, aad, data) {
+  const key = await importContentKey(keyB64);
+  const u = data instanceof Uint8Array ? data : new Uint8Array(data);
+  return new Uint8Array(await C.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12), additionalData: enc.encode(aad) }, key, u.slice(12)));
+}

@@ -56,3 +56,8 @@ Bežné HTML (`h2`, `h3`, `p`, `ul`, `table`, `code`, `pre`, `blockquote`, `.cal
 - Ochrana stojí na sile hesla. Zašifrované súbory sú verejné, takže ich môže niekto skúšať lámať offline. Používaj dlhé heslá (aspoň 10 znakov, lepšie veta).
 - Neverejné YouTube video vidí každý, kto pozná odkaz. Odkaz je v zašifrovanej lekcii, ale kto sa prihlási, môže ho zdieľať.
 - Odstránenie používateľa mu zruší prihlásenie, ale kto už raz mal prístup alebo má starú verziu `users.json` z histórie, pozná starý kľúč. Na úplné odobratie prístupu treba kľúč vymeniť a lekcie znova zašifrovať.
+
+## Kurzy a vlastné videá
+
+- `data/courses.json` definuje kurz (napr. CCNA 3) a jeho moduly. Lekcia patrí do kurzu cez meta polia `course`, `module`, `features`. Kurz sa otvára na `kurz.html?id=<id>`.
+- Video uložené na stránke: `<div class="video-block" data-file="nazov" data-title="...">` s kapitolami `<li data-t="0:10">`. Súbor vytvoríš `node tools/video.mjs video.mp4 nazov` (zašifruje sa do `data/videos/nazov.bin`).

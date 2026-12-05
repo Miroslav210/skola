@@ -35,6 +35,22 @@
       "kind": "Poznámky",
       "tag": "subnetting",
       "desc": "Maska a prefix, postup v piatich krokoch, príklady, VLSM, otázky na precvičenie a test."
+    },
+    {
+      "id": "ccna3-modul-1",
+      "title": "CCNA 3 – Modul 1: Single-Area OSPFv2 Concepts",
+      "subject": "siete",
+      "date": null,
+      "kind": "Poznámky",
+      "tag": "CCNA 3 · modul 1",
+      "desc": "Link-state smerovanie, OSPF pakety, stavy susedstva, voľba DR a BDR. Video a test.",
+      "course": "ccna3",
+      "module": 1,
+      "features": [
+        "text",
+        "video",
+        "test"
+      ]
     }
   ]
 }

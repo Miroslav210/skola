@@ -58,6 +58,8 @@ function clean(html) {
   return doc.body.innerHTML;
 }
 
+const $back = () => document.querySelector('.bar .in > a');
+
 function msg(text) {
   app.innerHTML = '<div class="wrap"><div class="empty"></div></div>';
   app.querySelector('.empty').textContent = text;
@@ -70,6 +72,7 @@ async function show(s) {
   try { lessons = await getJson('data/lessons.json'); meta = lessons.lessons.find((l) => l.id === id); } catch { return msg('Nepodarilo sa načítať údaje.'); }
   if (!meta) return msg('Táto lekcia neexistuje.');
   const subj = lessons.subjects[meta.subject] || { name: meta.subject, color: '#888' };
+  if (meta.course && /^[a-z0-9-]+$/.test(meta.course)) { const a = $back(); a.href = 'kurz.html?id=' + meta.course; let nm = 'Kurz'; try { nm = (await getJson('data/courses.json')).courses.find((c) => c.id === meta.course)?.short || nm; } catch {} a.textContent = '← ' + nm; }
   let html;
   try {
     const blob = await getJson('data/lessons/' + encodeURIComponent(id) + '.json');
@@ -78,7 +81,7 @@ async function show(s) {
     logout();
     return start('Prihlásenie vypršalo alebo sa obsah zmenil. Prihlás sa znova.');
   }
-  renderLesson(app, id, meta, subj.name, clean(html));
+  renderLesson(app, id, meta, subj.name, clean(html), s.key);
 }
 
 function start(hint) {

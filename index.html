@@ -39,6 +39,7 @@ const list = document.getElementById('list');
 const chips = document.getElementById('chips');
 const q = document.getElementById('q');
 let data = { subjects: {}, lessons: [] };
+let courses = [];
 let active = 'all';
 
 const col = (key, hex) => (/^[a-z0-9-]+$/.test(key) ? `var(--c-${key}, ${hex})` : hex);
@@ -57,6 +58,14 @@ function ago(iso) {
   const m = Math.floor(d / 30);
   return m === 1 ? 'pred mesiacom' : `pred ${m} mesiacmi`;
 }
+const all = () => [
+  ...data.lessons.filter((l) => !l.course),
+  ...courses.map((c) => {
+    const ready = data.lessons.filter((l) => l.course === c.id).length;
+    const total = c.groups.reduce((n, g) => n + g.modules.length, 0);
+    return { id: c.id, href: 'kurz.html?id=' + encodeURIComponent(c.id), title: c.title, subject: c.subject, date: null, kind: c.kind, tag: c.tag, desc: `${c.desc} Hotových modulov: ${ready} z ${total}.` };
+  }),
+];
 const shortDate = (iso) => { if (!iso) return '-'; const [, m, d] = iso.split('-'); return `${+d}. ${+m}.`; };
 
 function el(tag, props = {}, ...kids) {
@@ -71,7 +80,7 @@ function el(tag, props = {}, ...kids) {
 function renderChips() {
   chips.replaceChildren();
   const counts = {};
-  for (const l of data.lessons) counts[l.subject] = (counts[l.subject] || 0) + 1;
+  for (const l of all()) counts[l.subject] = (counts[l.subject] || 0) + 1;
   const mk = (key, label, n, color) => {
     const b = el('button', { class: 'chip' + (active === key ? ' on' : ''), type: 'button', 'aria-pressed': String(active === key) });
     if (color) b.append(el('span', { class: 'sq', style: `background:${col(key, color)}` }));
@@ -79,14 +88,14 @@ function renderChips() {
     b.addEventListener('click', () => { active = key; renderChips(); renderList(); });
     return b;
   };
-  chips.append(mk('all', 'Všetko', data.lessons.length));
+  chips.append(mk('all', 'Všetko', all().length));
   for (const [key, s] of Object.entries(data.subjects)) if (counts[key]) chips.append(mk(key, s.name, counts[key], s.color));
   chips.append(el('span', { class: 'count', id: 'count' }));
 }
 
 function renderList() {
   const term = norm(q.value.trim());
-  const items = data.lessons
+  const items = all()
     .filter((l) => active === 'all' || l.subject === active)
     .filter((l) => !term || norm([l.title, l.desc, l.kind, l.tag, data.subjects[l.subject]?.name].join(' ')).includes(term))
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -100,7 +109,7 @@ function renderList() {
     const meta = el('div', { class: 'meta' },
       el('b', { style: `color:${col(l.subject, s.color)}` }, el('i', { style: `background:${col(l.subject, s.color)}` }), s.name),
       el('span', { text: [l.kind, l.tag].filter(Boolean).join(' · ') }));
-    const a = el('a', { class: 'row', href: 'lekcia.html?id=' + encodeURIComponent(l.id) },
+    const a = el('a', { class: 'row', href: l.href || 'lekcia.html?id=' + encodeURIComponent(l.id) },
       el('div', {}, el('div', { class: 'd', text: shortDate(l.date) }), el('div', { class: 'ago', text: ago(l.date) })),
       el('div', {}, el('h2', { text: l.title }), meta, el('p', { text: l.desc || '' })),
       el('div', { class: 'go', 'aria-hidden': 'true', text: '→' }));
@@ -116,6 +125,7 @@ addEventListener('keydown', (e) => {
 
 try {
   data = await getJson('data/lessons.json');
+  try { courses = (await getJson('data/courses.json')).courses || []; } catch {}
 } catch {
   list.append(el('div', { class: 'empty', text: 'Zoznam sa nepodarilo načítať.' }));
 }

@@ -150,7 +150,7 @@ async function editLesson(id) {
     }
     const entry = { id: nid, title, subject, date: $('#f-date').value || null, kind: $('#f-kind').value.trim(), tag: $('#f-tag').value.trim(), desc: $('#f-desc').value.trim() };
     const i = lessons.lessons.findIndex((l) => l.id === nid);
-    if (i >= 0) lessons.lessons[i] = entry; else lessons.lessons.push(entry);
+    if (i >= 0) lessons.lessons[i] = { ...lessons.lessons[i], ...entry }; else lessons.lessons.push(entry);
     outputs.set('data/lessons/' + nid + '.json', await encryptText(S.key, 'lesson:' + nid, $('#f-body').value));
     outputs.set('data/lessons.json', lessons);
     render();

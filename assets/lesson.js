@@ -1,3 +1,4 @@
+import { decryptBytes } from './crypto.js';
 // Vykreslí lekciu po obrazovkách: každý nadpis h2 je jedna obrazovka.
 // V obsahu fungujú aj špeciálne bloky: .quiz (test) a .video-block (YouTube s kapitolami).
 
@@ -14,7 +15,58 @@ const parseT = (s) => { s = String(s || '0'); if (s.includes(':')) return s.spli
 const fmtT = (t) => `${Math.floor(t / 60)}:${pad(Math.floor(t % 60))}`;
 
 // ---------- video ----------
-function buildVideo(box) {
+// Dva druhy: data-yt (YouTube) a data-file (šifrované mp4 v data/videos/). Vráti funkciu na neskoršie načítanie alebo null.
+function chaptersList(box, seek) {
+  const chapters = [...box.querySelectorAll('li')].map((li) => ({ t: parseT(li.dataset.t), title: li.textContent.trim() }));
+  if (!chapters.length) return null;
+  const ol = el('ul', 'chapters');
+  for (const c of chapters) {
+    const li = document.createElement('li');
+    const b = el('button');
+    b.type = 'button';
+    b.append(txt('span', 'tm', fmtT(c.t)), txt('span', '', c.title));
+    b.addEventListener('click', () => seek(c.t));
+    li.append(b); ol.append(li);
+  }
+  return ol;
+}
+
+function buildVideo(box, key) {
+  if (box.dataset.file) return buildLocalVideo(box, key);
+  buildYoutube(box);
+  return null;
+}
+
+function buildLocalVideo(box, key) {
+  const name = box.dataset.file || '';
+  if (!/^[a-z0-9-]+$/.test(name)) { box.remove(); return null; }
+  const wrap = el('div', 'vid');
+  const v = el('div', 'video');
+  const msg = txt('div', 'vid-msg', 'Načítavam video…');
+  v.append(msg);
+  wrap.append(v);
+  let vidEl = null;
+  const seek = (t) => { if (!vidEl) return; vidEl.currentTime = t; vidEl.play().catch(() => {}); v.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+  const ch = chaptersList(box, seek);
+  if (ch) wrap.append(ch);
+  box.replaceWith(wrap);
+  let started = false;
+  return async () => {
+    if (started) return; started = true;
+    try {
+      const r = await fetch(`data/videos/${name}.bin`);
+      if (!r.ok) throw new Error(r.status);
+      const plain = await decryptBytes(key, 'video:' + name, await r.arrayBuffer());
+      vidEl = document.createElement('video');
+      vidEl.controls = true; vidEl.playsInline = true; vidEl.preload = 'metadata';
+      vidEl.setAttribute('aria-label', box.dataset.title || 'Video');
+      vidEl.src = URL.createObjectURL(new Blob([plain], { type: 'video/mp4' }));
+      v.replaceChildren(vidEl);
+    } catch { msg.textContent = 'Video sa nepodarilo načítať.'; }
+  };
+}
+
+function buildYoutube(box) {
   const id = box.dataset.yt || '';
   if (!/^[\w-]{11}$/.test(id)) { box.remove(); return; }
   const chapters = [...box.querySelectorAll('li')].map((li) => ({ t: parseT(li.dataset.t), title: li.textContent.trim() }));
@@ -111,7 +163,7 @@ function buildQuiz(box, lessonId, onBest) {
 }
 
 // ---------- lekcia ----------
-export function renderLesson(app, lessonId, meta, subjectName, html) {
+export function renderLesson(app, lessonId, meta, subjectName, html, key, back) {
   const tpl = document.createElement('div');
   tpl.innerHTML = html;
   const intro = []; const secs = []; let cur = null;
@@ -131,6 +183,7 @@ export function renderLesson(app, lessonId, meta, subjectName, html) {
   const seen = new Set(store.get('skola.seen.' + lessonId, []));
   const markSeen = (id) => { if (id === 'prehlad' || seen.has(id)) return; seen.add(id); store.set('skola.seen.' + lessonId, [...seen]); };
 
+  const lazy = new Map();
   // prehľad
   const ov = el('section', 'view'); ov.id = 'v-prehlad';
   const eb = txt('div', 'eyebrow', [subjectName, meta.kind, meta.tag].filter(Boolean).join(' · '));
@@ -149,7 +202,7 @@ export function renderLesson(app, lessonId, meta, subjectName, html) {
     const v = el('section', 'view'); v.id = 'v-' + s.id;
     const h = el('h2'); h.append(txt('span', 'num', `${s.no} / ${pad(secs.length)}`), document.createTextNode(s.title));
     const body = el('div', 'body'); body.append(...s.nodes);
-    body.querySelectorAll('.video-block').forEach(buildVideo);
+    body.querySelectorAll('.video-block').forEach((b) => { const f = buildVideo(b, key); if (f) { if (!lazy.has(s.id)) lazy.set(s.id, []); lazy.get(s.id).push(f); } });
     body.querySelectorAll('.quiz').forEach((q) => buildQuiz(q, lessonId, showBest));
     v.append(h, body);
     const pg = el('div', 'pager'); pg.dataset.id = s.id; v.append(pg);
@@ -184,6 +237,7 @@ export function renderLesson(app, lessonId, meta, subjectName, html) {
     document.title = (id === 'prehlad' ? '' : order.find((s) => s.id === id).title + ' · ') + meta.title;
     views.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + id));
     markSeen(id);
+    (lazy.get(id) || []).forEach((f) => f()); lazy.delete(id);
     toc.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.go === id); b.classList.toggle('seen', seen.has(b.dataset.go)); b.toggleAttribute('aria-current', b.dataset.go === id); });
     tiles.querySelectorAll('.tile').forEach((t) => { const s = seen.has(t.dataset.go); t.classList.toggle('seen', s); t.querySelector('.st').textContent = s ? 'prečítané' : ''; });
     const on = toc.querySelector('button.on'); if (on && toc.scrollWidth > toc.clientWidth) on.scrollIntoView({ inline: 'center', block: 'nearest' });
