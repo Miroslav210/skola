@@ -25,7 +25,7 @@
       "date": "2026-12-02",
       "kind": "Príprava na písomku",
       "tag": "literatúra",
-      "desc": "Kontext, Západ a Východ, 11 smerov s autormi a dielami, Salinger, literárne pojmy, nácvik „aký smer?“ a ťahák."
+      "desc": "Kontext, Západ a Východ, 11 smerov s autormi a dielami, Salinger, literárne pojmy, nácvik „aký smer?“, test a ťahák."
     },
     {
       "id": "subnetting",
@@ -34,7 +34,7 @@
       "date": null,
       "kind": "Poznámky",
       "tag": "subnetting",
-      "desc": "Maska a prefix, postup v piatich krokoch, príklady, VLSM a otázky na precvičenie."
+      "desc": "Maska a prefix, postup v piatich krokoch, príklady, VLSM, otázky na precvičenie a test."
     }
   ]
 }

@@ -1,0 +1,4 @@
+# Nezašifrované zdroje lekcií nikdy nepatria do repozitára.
+src/
+node_modules/
+.DS_Store
