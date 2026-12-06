@@ -61,6 +61,19 @@ function buildLocalVideo(box, key) {
       vidEl.controls = true; vidEl.playsInline = true; vidEl.preload = 'metadata';
       vidEl.setAttribute('aria-label', box.dataset.title || 'Video');
       vidEl.src = URL.createObjectURL(new Blob([plain], { type: 'video/mp4' }));
+      const sub = box.dataset.vtt || '';
+      if (/^[a-z0-9-]+$/.test(sub)) {
+        try {
+          const rs = await fetch(`data/videos/${sub}.bin`);
+          if (rs.ok) {
+            const vt = await decryptBytes(key, 'video:' + sub, await rs.arrayBuffer());
+            const tr = document.createElement('track');
+            tr.kind = 'subtitles'; tr.srclang = 'sk'; tr.label = 'Slovenčina'; tr.default = true;
+            tr.src = URL.createObjectURL(new Blob([vt], { type: 'text/vtt' }));
+            vidEl.append(tr);
+          }
+        } catch {}
+      }
       v.replaceChildren(vidEl);
     } catch { msg.textContent = 'Video sa nepodarilo načítať.'; }
   };
