@@ -1,4 +1,4 @@
-import { login } from './crypto.js?v=3';
+import { login } from './crypto.js?v=4';
 
 const KEY = 'skola.session';
 export const getSession = () => {

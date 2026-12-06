@@ -38,12 +38,12 @@
     },
     {
       "id": "ccna3-modul-1",
-      "title": "CCNA 3 – Module 1: Single-Area OSPFv2 Concepts",
+      "title": "Modul 1: Koncepty OSPFv2 v jednej oblasti",
       "subject": "siete",
       "date": null,
-      "kind": "Notes",
-      "tag": "CCNA 3 · module 1",
-      "desc": "Link-state routing, OSPF packets, neighbor states, DR and BDR election, the three OSPF tables. Video and quiz.",
+      "kind": "Poznámky",
+      "tag": "CCNA 3 · ENSA v7 · modul 1",
+      "desc": "Single-Area OSPFv2 Concepts: čo je OSPF a ako funguje link-state, tri tabuľky, oblasti, päť typov paketov, Hello paket, stavy susedstva, synchronizácia databázy a DR/BDR. Video na opakovanie, nácvik, ťahák a test v štyroch úrovniach.",
       "course": "ccna3",
       "module": 1,
       "features": [

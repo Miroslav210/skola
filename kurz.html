@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="assets/theme.js?v=3"></script>
-<link rel="stylesheet" href="assets/skola.css?v=3">
+<script src="assets/theme.js?v=4"></script>
+<link rel="stylesheet" href="assets/skola.css?v=4">
 </head>
 <body>
 <div class="bar"><div class="in">
@@ -20,7 +20,7 @@
 <main class="course" id="app"></main>
 
 <script type="module">
-import { getJson } from './assets/app.js?v=3';
+import { getJson } from './assets/app.js?v=4';
 const app = document.getElementById('app');
 const id = new URLSearchParams(location.search).get('id') || '';
 const pad = (n) => String(n).padStart(2, '0');
@@ -45,7 +45,7 @@ try {
   head.append(h1, el('p', '', c.desc));
   const prog = el('div', 'prog');
   const track = el('div', 'track'); const bar = document.createElement('i'); bar.style.width = (ready / total * 100) + '%'; track.append(bar);
-  prog.append(track, el('span', '', `${ready} / ${total} modules`));
+  prog.append(track, el('span', '', `${ready} / ${total} modulov`));
   head.append(prog);
   app.append(head);
 
@@ -68,15 +68,15 @@ try {
       }
       row.append(mid);
       const best = l && read('skola.best.' + l.id);
-      if (l) { const r = el('div'); if (best) r.append(el('div', 'sc', `quiz ${best.s}/${best.n}`)); r.append(el('div', 'go', '→')); r.lastChild.setAttribute('aria-hidden', 'true'); row.append(r); }
-      else row.append(el('div', 'st', 'coming soon'));
+      if (l) { const r = el('div'); if (best) r.append(el('div', 'sc', `test ${best.p ?? Math.round(best.s / best.n * 100)} %`)); r.append(el('div', 'go', '→')); r.lastChild.setAttribute('aria-hidden', 'true'); row.append(r); }
+      else row.append(el('div', 'st', 'čoskoro'));
       list.append(row);
     }
     sec.append(list);
     app.append(sec);
   });
 } catch {
-  app.append(el('div', 'empty', 'Course not found.'));
+  app.append(el('div', 'empty', 'Kurz sa nenašiel.'));
 }
 </script>
 </body>
