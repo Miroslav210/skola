@@ -43,7 +43,7 @@
       "date": null,
       "kind": "Notes",
       "tag": "CCNA 3 · module 1",
-      "desc": "Link-state routing, OSPF packets, neighbor states, DR and BDR election. Video and quiz.",
+      "desc": "Link-state routing, OSPF packets, neighbor states, DR and BDR election, the three OSPF tables. Video and quiz.",
       "course": "ccna3",
       "module": 1,
       "features": [
